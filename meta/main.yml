@@ -1,0 +1,27 @@
+---
+galaxy_info:
+  namespace: ziopao
+  role_name: autorestic
+  author: Alessandro Picchetti
+  description: Install autorestic and configure scheduled S3 backups
+  license: MIT
+  min_ansible_version: "2.14"
+  platforms:
+    - name: EL
+      versions:
+        - all
+    - name: Fedora
+      versions:
+        - all
+    - name: Ubuntu
+      versions:
+        - all
+    - name: Debian
+      versions:
+        - all
+  galaxy_tags:
+    - backup
+    - restic
+    - autorestic
+
+dependencies: []

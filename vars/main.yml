@@ -1,0 +1,13 @@
+---
+# Map Ansible architecture names to autorestic release target names
+autorestic_arch: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_architecture] }}"
+
+autorestic_archive: "autorestic_{{ autorestic_version }}_linux_{{ autorestic_arch }}"
+autorestic_download_url: >-
+  https://github.com/cupcakearmy/autorestic/releases/download/v{{ autorestic_version
+  }}/{{ autorestic_archive }}.bz2
+
+autorestic_cron_job: >-
+  autorestic backup -a -c /home/{{ autorestic_user }}/.autorestic.yml{{
+  (' && curl -fsS -m 10 --retry 5 -o /dev/null ' ~ autorestic_healthcheck_url)
+  if autorestic_healthcheck_url | length > 0 else '' }}

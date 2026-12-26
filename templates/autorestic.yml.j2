@@ -1,46 +1,30 @@
 backends:
   remote:
     type: s3
-    path: {{ backblazeb2 }}/backup-pao/appdata-{{ vm }}
-    key: {{ remote_key }}
+    path: {{ (bucket ~ '/appdata-' ~ vm) | to_json }}
+    key: {{ remote_key | to_json }}
     requirekey: false
     env:
-      aws_access_key_id: {{ access_key_id }}
-      aws_secret_access_key: {{ secret_access_key }}
-    rest:
-      user: ""
-      password: ""
-    options: {}
+      aws_access_key_id: {{ access_key_id | to_json }}
+      aws_secret_access_key: {{ secret_access_key | to_json }}
 locations:
   appdata_{{ vm }}:
     from:
-    - /home/ansible/appdata
-{% if autorestic_extra_locations is defined and autorestic_extra_locations | length > 0 %}
+      - {{ ("/home/" ~ autorestic_user ~ "/appdata") | to_json }}
 {% for path in autorestic_extra_locations %}
-    - {{ path }}
+      - {{ path | to_json }}
 {% endfor %}
-{% endif %}
-    type: ""
     to:
-    - remote
-    hooks:
-      dir: ""
-      prevalidate: []
-      before: []
-      after: []
-      success: []
-      failure: []
-    cron: ""
+      - remote
     forget: prune
     options:
       forget:
         keep-last: 5
-{% if autorestic_backup_excludes is defined and autorestic_backup_excludes | length > 0 %}
+{% if autorestic_backup_excludes | length > 0 %}
       backup:
         exclude:
 {% for path in autorestic_backup_excludes %}
-          - {{ path }}
+          - {{ path | to_json }}
 {% endfor %}
 {% endif %}
-    copyoption: {}
 version: 2

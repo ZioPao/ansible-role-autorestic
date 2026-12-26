@@ -9,16 +9,22 @@ backblazeb2: ""       # e.g. s3.us-west-002.backblazeb2.com
 vm: ""                # VM identifier used in bucket path and location name
 remote_key: ""        # autorestic backend key
 
+# User that owns the autorestic config
+autorestic_user: "ansible"
+
 # Autorestic install
 autorestic_version: "1.8.3"
+# Optional sha256 checksum of the release archive, e.g. "sha256:abc123..."
+autorestic_checksum: ""
 
 # Cron schedule (standard 5-field cron expression, e.g. "0 2 * * *")
 autorestic_cron_time: "0 2 * * *"
 
-# Healthcheck URL (e.g. https://hc-ping.com/uuid)
+# Healthcheck URL (optional, e.g. https://hc-ping.com/uuid)
 autorestic_healthcheck_url: ""
 
 # Backup exclusions (list of paths to exclude from backup)
-# autorestic_backup_excludes:
-#   - /home/ansible/appdata/some-dir
+autorestic_backup_excludes: []
+
+# Extra paths to include in the backup
 autorestic_extra_locations: []
