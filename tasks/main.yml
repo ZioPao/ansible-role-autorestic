@@ -7,6 +7,7 @@
       - bzip2
       - curl
     state: present
+  when: autorestic_manage_packages | bool
 
 - name: Download autorestic archive
   ansible.builtin.get_url:
@@ -30,7 +31,7 @@
 - name: Deploy autorestic config
   ansible.builtin.template:
     src: autorestic.yml.j2
-    dest: "/home/{{ autorestic_user }}/.autorestic.yml"
+    dest: "{{ autorestic_home }}/.autorestic.yml"
     mode: '0600'
     owner: "{{ autorestic_user }}"
     group: "{{ autorestic_user }}"

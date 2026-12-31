@@ -8,6 +8,6 @@ autorestic_download_url: >-
   }}/{{ autorestic_archive }}.bz2
 
 autorestic_cron_job: >-
-  autorestic backup -a -c /home/{{ autorestic_user }}/.autorestic.yml{{
+  autorestic backup -a -c {{ autorestic_home }}/.autorestic.yml{{
   (' && curl -fsS -m 10 --retry 5 -o /dev/null ' ~ autorestic_healthcheck_url)
   if autorestic_healthcheck_url | length > 0 else '' }}

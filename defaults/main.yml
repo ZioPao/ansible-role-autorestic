@@ -12,6 +12,15 @@ remote_key: ""        # autorestic backend key
 # User that owns the autorestic config
 autorestic_user: "ansible"
 
+# Home directory containing the autorestic config
+autorestic_home: "/home/{{ autorestic_user }}"
+
+# Path backed up as appdata
+autorestic_appdata_path: "{{ autorestic_home }}/appdata"
+
+# Install runtime dependencies with the system package manager
+autorestic_manage_packages: true
+
 # Autorestic install
 autorestic_version: "1.8.3"
 # Optional sha256 checksum of the release archive, e.g. "sha256:abc123..."
