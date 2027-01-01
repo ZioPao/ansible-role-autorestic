@@ -10,7 +10,7 @@ backends:
 locations:
   appdata_{{ vm }}:
     from:
-      - {{ ("/home/" ~ autorestic_user ~ "/appdata") | to_json }}
+      - {{ autorestic_appdata_path | to_json }}
 {% for path in autorestic_extra_locations %}
       - {{ path | to_json }}
 {% endfor %}

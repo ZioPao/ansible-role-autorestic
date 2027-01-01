@@ -7,18 +7,18 @@ Backblaze B2 S3 bucket, with optional extra paths, exclusions, and a healthcheck
 ## What it does
 
 1. Installs `bzip2` and `curl`.
-2. Downloads the autorestic release archive for the host architecture and installs
-   the binary to `/usr/local/bin/autorestic`.
-3. Templates `/home/{{ autorestic_user }}/.autorestic.yml` (mode `0600`).
+2. Downloads autorestic and restic release archives for the host architecture and
+   installs both binaries to `{{ autorestic_bin_dir }}`.
+3. Templates `{{ autorestic_home }}/.autorestic.yml` (mode `0600`).
 4. Installs a root crontab entry that runs `autorestic backup -a` and, if configured,
    pings a healthcheck URL on success.
+5. Optionally persists binaries, config, and cron across reboots via `autorestic_persist_dir`.
 
 ## Requirements
 
 - Ansible 2.14+
 - Target host with:
   - the `autorestic_user` (default `ansible`) already present
-  - `restic` installed and available in `$PATH` (autorestic calls it; this role does not install it)
   - `sudo`/become access for package install, binary install, and the root cron entry
 - A Backblaze B2 bucket and an application key with read/write access
 - Linux `amd64` or `arm64` host
@@ -35,9 +35,17 @@ Defined in `defaults/main.yml`.
 | `backblazeb2` | `""` | S3 endpoint, e.g. `s3.us-west-002.backblazeb2.com` |
 | `vm` | `""` | VM identifier; used in the backend path and location name |
 | `remote_key` | `""` | restic repository password (store in vault) |
-| `autorestic_user` | `"ansible"` | User that owns the config and whose home holds backups |
+| `autorestic_user` | `"ansible"` | User that owns the config |
+| `autorestic_home` | `"/home/{{ autorestic_user }}"` | Directory containing the autorestic config |
+| `autorestic_appdata_path` | `"{{ autorestic_home }}/appdata"` | Appdata path to back up |
+| `autorestic_manage_packages` | `true` | Install runtime dependencies with the system package manager |
+| `autorestic_bin_dir` | `"/usr/local/bin"` | Binary installation directory |
+| `autorestic_persist_dir` | `""` | Persistent flash directory (e.g. `/boot/config/autorestic`) |
+| `autorestic_persist_boot_script` | `"/boot/config/go"` | Boot script hooked to restore binaries, config, and cron |
 | `autorestic_version` | `"1.8.3"` | autorestic release version to install |
 | `autorestic_checksum` | `""` | Optional sha256 checksum for the release archive (e.g. `sha256:...`) |
+| `autorestic_restic_version` | `"0.20.0"` | restic release version to install |
+| `autorestic_restic_checksum` | `""` | Optional sha256 checksum for the restic archive (e.g. `sha256:...`) |
 | `autorestic_cron_time` | `"0 2 * * *"` | Backup schedule as a 5-field cron expression |
 | `autorestic_healthcheck_url` | `""` | Optional URL pinged after a successful backup (e.g. `https://hc-ping.com/<uuid>`) |
 | `autorestic_backup_excludes` | `[]` | Paths to exclude from the backup |
@@ -66,16 +74,16 @@ Defined in `defaults/main.yml`.
 
 ## Resulting configuration
 
-`/home/{{ autorestic_user }}/.autorestic.yml`:
+`{{ autorestic_home }}/.autorestic.yml`:
 
 - Backend `remote`: S3 at `{{ bucket }}/appdata-{{ vm }}` on `{{ backblazeb2 }}`
-- Location `appdata_{{ vm }}`: backs up `/home/{{ autorestic_user }}/appdata` plus
+- Location `appdata_{{ vm }}`: backs up `autorestic_appdata_path` plus
   `autorestic_extra_locations`, prunes with `keep-last: 5`
 
 Root crontab entry (`autorestic backup`):
 
 ```
-<autorestic_cron_time> autorestic backup -a -c /home/{{ autorestic_user }}/.autorestic.yml
+<autorestic_cron_time> autorestic backup -a -c {{ autorestic_home }}/.autorestic.yml
 ```
 
 If `autorestic_healthcheck_url` is set, `&& curl -fsS -m 10 --retry 5 -o /dev/null <url>`
