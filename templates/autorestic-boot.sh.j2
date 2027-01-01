@@ -1,0 +1,17 @@
+#!/bin/bash
+set -e
+
+mkdir -p {{ autorestic_bin_dir }} {{ autorestic_home }}
+cp {{ autorestic_persist_dir }}/bin/autorestic {{ autorestic_bin_dir }}/autorestic
+cp {{ autorestic_persist_dir }}/bin/restic {{ autorestic_bin_dir }}/restic
+chmod 0755 {{ autorestic_bin_dir }}/autorestic {{ autorestic_bin_dir }}/restic
+
+cp {{ autorestic_persist_dir }}/.autorestic.yml {{ autorestic_home }}/.autorestic.yml
+chmod 0600 {{ autorestic_home }}/.autorestic.yml
+
+CRON_FILE=/var/spool/cron/crontabs/root
+CRON_LINE={{ (autorestic_cron_time ~ ' ' ~ autorestic_cron_job) | to_json }}
+mkdir -p "$(dirname "$CRON_FILE")"
+touch "$CRON_FILE"
+chmod 0600 "$CRON_FILE"
+grep -Fqx "$CRON_LINE" "$CRON_FILE" || printf '%s\n' "$CRON_LINE" >> "$CRON_FILE"

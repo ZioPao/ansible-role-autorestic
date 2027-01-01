@@ -7,6 +7,11 @@ autorestic_download_url: >-
   https://github.com/cupcakearmy/autorestic/releases/download/v{{ autorestic_version
   }}/{{ autorestic_archive }}.bz2
 
+autorestic_restic_archive: "restic_{{ autorestic_restic_version }}_linux_{{ autorestic_arch }}"
+autorestic_restic_download_url: >-
+  https://github.com/restic/restic/releases/download/v{{ autorestic_restic_version
+  }}/{{ autorestic_restic_archive }}.bz2
+
 autorestic_cron_job: >-
   autorestic backup -a -c {{ autorestic_home }}/.autorestic.yml{{
   (' && curl -fsS -m 10 --retry 5 -o /dev/null ' ~ autorestic_healthcheck_url)

@@ -21,10 +21,22 @@ autorestic_appdata_path: "{{ autorestic_home }}/appdata"
 # Install runtime dependencies with the system package manager
 autorestic_manage_packages: true
 
+# Binary installation directory
+autorestic_bin_dir: "/usr/local/bin"
+
+# Persistent directory for flash-backed config; empty disables persistence
+autorestic_persist_dir: ""
+autorestic_persist_boot_script: "/boot/config/go"
+
 # Autorestic install
 autorestic_version: "1.8.3"
 # Optional sha256 checksum of the release archive, e.g. "sha256:abc123..."
 autorestic_checksum: ""
+
+# Restic install
+autorestic_restic_version: "0.20.0"
+# Optional sha256 checksum of the release archive, e.g. "sha256:abc123..."
+autorestic_restic_checksum: ""
 
 # Cron schedule (standard 5-field cron expression, e.g. "0 2 * * *")
 autorestic_cron_time: "0 2 * * *"

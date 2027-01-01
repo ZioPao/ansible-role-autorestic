@@ -16,16 +16,41 @@
     mode: '0644'
     checksum: "{{ autorestic_checksum | default(omit, true) }}"
 
-- name: Install autorestic to /usr/local/bin
+- name: Create binary directory
   become: true
-  ansible.builtin.unarchive:
-    src: "/tmp/{{ autorestic_archive }}.bz2"
-    dest: /usr/local/bin
-    remote_src: true
-    creates: /usr/local/bin/autorestic
-    owner: root
-    group: root
+  ansible.builtin.file:
+    path: "{{ autorestic_bin_dir }}"
+    state: directory
     mode: '0755'
+
+- name: Install autorestic to binary directory
+  become: true
+  ansible.builtin.shell: |
+    set -euo pipefail
+    bzip2 -dc "/tmp/{{ autorestic_archive }}.bz2" > "{{ autorestic_bin_dir }}/.autorestic.tmp"
+    chmod 0755 "{{ autorestic_bin_dir }}/.autorestic.tmp"
+    mv "{{ autorestic_bin_dir }}/.autorestic.tmp" "{{ autorestic_bin_dir }}/autorestic"
+  args:
+    executable: /bin/bash
+    creates: "{{ autorestic_bin_dir }}/autorestic"
+
+- name: Download restic archive
+  ansible.builtin.get_url:
+    url: "{{ autorestic_restic_download_url }}"
+    dest: "/tmp/{{ autorestic_restic_archive }}.bz2"
+    mode: '0644'
+    checksum: "{{ autorestic_restic_checksum | default(omit, true) }}"
+
+- name: Install restic to binary directory
+  become: true
+  ansible.builtin.shell: |
+    set -euo pipefail
+    bzip2 -dc "/tmp/{{ autorestic_restic_archive }}.bz2" > "{{ autorestic_bin_dir }}/.restic.tmp"
+    chmod 0755 "{{ autorestic_bin_dir }}/.restic.tmp"
+    mv "{{ autorestic_bin_dir }}/.restic.tmp" "{{ autorestic_bin_dir }}/restic"
+  args:
+    executable: /bin/bash
+    creates: "{{ autorestic_bin_dir }}/restic"
 
 # --- Deploy config ---
 - name: Deploy autorestic config
@@ -35,6 +60,49 @@
     mode: '0600'
     owner: "{{ autorestic_user }}"
     group: "{{ autorestic_user }}"
+
+# --- Persistent flash storage ---
+- name: Create persistent bin directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ autorestic_persist_dir }}/bin"
+    state: directory
+  when: autorestic_persist_dir | length > 0
+
+- name: Persist autorestic and restic binaries
+  become: true
+  ansible.builtin.copy:
+    src: "{{ autorestic_bin_dir }}/{{ item }}"
+    dest: "{{ autorestic_persist_dir }}/bin/{{ item }}"
+    remote_src: true
+  loop:
+    - autorestic
+    - restic
+  when: autorestic_persist_dir | length > 0
+
+- name: Persist autorestic config
+  become: true
+  ansible.builtin.copy:
+    src: "{{ autorestic_home }}/.autorestic.yml"
+    dest: "{{ autorestic_persist_dir }}/.autorestic.yml"
+    remote_src: true
+  when: autorestic_persist_dir | length > 0
+
+- name: Deploy boot restore script
+  become: true
+  ansible.builtin.template:
+    src: autorestic-boot.sh.j2
+    dest: "{{ autorestic_persist_dir }}/boot.sh"
+  when: autorestic_persist_dir | length > 0
+
+- name: Register autorestic boot restore script
+  become: true
+  ansible.builtin.blockinfile:
+    path: "{{ autorestic_persist_boot_script }}"
+    marker: "# {mark} ANSIBLE MANAGED BLOCK autorestic"
+    block: |
+      [ -f "{{ autorestic_persist_dir }}/boot.sh" ] && /bin/bash "{{ autorestic_persist_dir }}/boot.sh"
+  when: autorestic_persist_dir | length > 0
 
 # --- Root crontab ---
 - name: Add autorestic backup cron job (root)
